@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Omset Bigberry Bakery</title>
+
+<style>
+body{
+  font-family:Arial, sans-serif;
+  background:#fff6ee;
+  padding:20px;
+}
+.container{
+  max-width:540px;
+  margin:auto;
+  background:#fff;
+  padding:20px;
+  border-radius:12px;
+  box-shadow:0 5px 15px rgba(0,0,0,.1);
+}
+.logo{text-align:center}
+.logo img{max-width:120px;margin-bottom:10px}
+h2{text-align:center;color:#8b2e2e}
+label{font-weight:bold;margin-top:10px;display:block}
+input{width:100%;padding:8px;margin-top:5px}
+.row{display:flex;gap:10px}
+.row input{flex:1}
+button{
+  width:100%;padding:10px;margin-top:8px;
+  font-size:16px;border:none;border-radius:6px;cursor:pointer
+}
+.btn-hitung{background:#8b2e2e;color:#fff}
+.btn-wa{background:#128C7E;color:#fff}
+.btn-reset{background:#999;color:#fff}
+.hasil{
+  background:#fdf1e8;
+  margin-top:15px;
+  padding:15px;
+  border-radius:8px;
+  white-space:pre-line;
+}
+.garis{margin:8px 0}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<div class="logo">
+  <img src="logo-bigberry.png">
+</div>
+
+<h2>Omset Bigberry Bakery</h2>
+
+<label>Hari</label>
+<input id="hari" readonly>
+
+<label>Tanggal</label>
+<input id="tanggal" readonly>
+
+<label>Total Omset Shift 2</label>
+<input id="shift2" oninput="formatRupiah(this)">
+
+<label>Total Omset Barista</label>
+<input id="barista" oninput="formatRupiah(this)">
+
+<label>Nama Kasir</label>
+<input id="kasir">
+
+<label>Debet BCA</label><input id="bca" oninput="formatRupiah(this)">
+<label>Debet BRI</label><input id="bri" oninput="formatRupiah(this)">
+<label>Debet Mandiri</label><input id="mandiri" oninput="formatRupiah(this)">
+<label>Grab</label><input id="grab" oninput="formatRupiah(this)">
+<label>Gojek</label><input id="gojek" oninput="formatRupiah(this)">
+<label>Shopee</label><input id="shopee" oninput="formatRupiah(this)">
+<label>Transfer</label><input id="transfer" oninput="formatRupiah(this)">
+
+<label>Promo Gift</label>
+<div class="row">
+  <input id="promoPcs" placeholder="Pcs">
+  <input id="promoNominal" placeholder="Nominal" oninput="formatRupiah(this)">
+</div>
+
+<button class="btn-hitung" onclick="hitung()">Tampilkan Hasil</button>
+<button class="btn-wa" onclick="kirimWA()">Kirim ke WhatsApp Business</button>
+<button class="btn-reset" onclick="resetForm()">Reset</button>
+
+<div id="hasil" class="hasil"></div>
+
+</div>
+
+<script>
+const hariEl=hari,tanggalEl=tanggal,hasilEl=hasil;
+const garis="------------------------------------------";
+
+function setTanggal(){
+ const h=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+ const d=new Date();
+ hariEl.value=h[d.getDay()];
+ tanggalEl.value=
+  String(d.getDate()).padStart(2,"0")+"/"+
+  String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear();
+}
+setTanggal();
+
+function angka(el){return Number(el.value.replace(/\D/g,''))||0}
+function formatRupiah(el){
+ let n=el.value.replace(/\D/g,'');
+ el.value=n?"Rp "+Number(n).toLocaleString("id-ID"):"";
+}
+
+let dataWA="";
+
+function hitung(){
+ const s2=angka(shift2), b=angka(barista);
+ const total=s2+b;
+ const kas=kasir.value.trim();
+
+ const pay={
+  "Bca":angka(bca),"Bri":angka(bri),"Mandiri":angka(mandiri),
+  "Grab":angka(grab),"Gojek":angka(gojek),
+  "Shopee":angka(shopee),"Transfer":angka(transfer)
+ };
+
+ let nonCash=0;
+ let html=`<b>Omset Hari Ini</b>\n<b>${hariEl.value}, ${tanggalEl.value}</b>\n`;
+ if(kas) html+=`Kasir: ${kas}\n`;
+ html+=`${garis}\nShift 2 Rp ${s2.toLocaleString()}\nBarista Rp ${b.toLocaleString()}\n${garis}\n<b>Total Omset Rp ${total.toLocaleString()}</b>\n\n`;
+
+ let wa=`Omset Hari Ini\n${hariEl.value}, ${tanggalEl.value}\n`;
+ if(kas) wa+=`Kasir: ${kas}\n`;
+ wa+=`${garis}\nShift 2 Rp ${s2.toLocaleString()}\nBarista Rp ${b.toLocaleString()}\n${garis}\nTotal Omset Rp ${total.toLocaleString()}\n\n`;
+
+ for(let p in pay){
+  if(pay[p]>0){
+   html+=`${p} Rp ${pay[p].toLocaleString()}\n`;
+   wa+=`${p} Rp ${pay[p].toLocaleString()}\n`;
+   nonCash+=pay[p];
+  }
+ }
+
+ if(promoPcs.value || promoNominal.value){
+  html+=`<i>Promo Gift ${promoPcs.value||0} Pcs / Rp ${angka(promoNominal).toLocaleString()}</i>\n`;
+  wa+=`Promo Gift ${promoPcs.value||0} Pcs / Rp ${angka(promoNominal).toLocaleString()}\n`;
+ }
+
+ const cash=total-nonCash;
+ html+=`${garis}\n<b>Cash on Hand Rp ${cash.toLocaleString()}</b>`;
+ wa+=`${garis}\nCash on Hand Rp ${cash.toLocaleString()}`;
+
+ hasilEl.innerHTML=html;
+ dataWA=wa;
+}
+
+function kirimWA(){
+ if(!dataWA){alert("Hitung dulu omset");return;}
+ window.open("https://api.whatsapp.com/send?text="+encodeURIComponent(dataWA));
+}
+
+function resetForm(){
+ document.querySelectorAll("input").forEach(i=>i.value="");
+ hasilEl.innerHTML="";
+ setTanggal();
+}
+</script>
+
+</body>
+</html>
